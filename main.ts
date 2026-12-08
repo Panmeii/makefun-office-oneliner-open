@@ -2,7 +2,7 @@
 // Writes one original joke about office life to $MAKEFUN_OUTPUT_DIR/entry.txt
 // (fallback /output/entry.txt), then verifies the output itself.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const JOKE =
@@ -42,5 +42,15 @@ if (text !== text.trim()) fail("entry has leading or trailing whitespace");
 
 // 5. Not only whitespace.
 if (text.trim().length === 0) fail("entry is only whitespace");
+
+// Revision: verify what was actually written — read the file back from
+// disk and re-run every check on it, so a partial or altered write can
+// never pass silently. A check on the in-memory string alone is not proof.
+const written = readFileSync(outPath, "utf8");
+if (written !== JOKE) fail("written output differs from the verified joke");
+if (written.length > 280) fail("written output exceeds the 280 limit");
+if (written.includes("\n") || written.includes("\r")) {
+  fail("written output must be a single line");
+}
 
 console.log(`OK: wrote ${text.length}-character entry to ${outPath}`);
